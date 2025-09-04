@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>佐久地域の野鳥図鑑</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .bird-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+        }
+        .bird-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            background-color: #f3f4f6;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .bird-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .selected-card {
+            background-color: #fef9c3;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center p-4">
+
+    <div id="app" class="w-full max-w-4xl bg-white rounded-lg shadow-lg p-6">
+        <!-- トップ画面 -->
+        <div id="home-screen" class="text-center">
+            <h1 class="text-4xl font-bold text-gray-800 mb-6">佐久地域の野鳥図鑑</h1>
+            <div class="bird-grid">
+                <!-- 野鳥のリスト -->
+            </div>
+        </div>
+
+        <!-- 詳細画面 -->
+        <div id="detail-screen" class="hidden">
+            <button id="back-button" class="flex items-center text-blue-500 hover:text-blue-700 transition-colors duration-200 mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" />
+                </svg>
+                図鑑トップに戻る
+            </button>
+            <div id="bird-detail">
+                <!-- 詳細情報がここに表示されます -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 野鳥データ
+        const birds = [
+            { name: "アオゲラ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%A2%E3%82%AA%E3%82%B2%E3%83%A9.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%A2%E3%82%AA%E3%82%B2%E3%83%A9.png", color: "緑と赤", length: "29 cm", habitat: "森林", season: "留鳥", category: "留鳥", description: "日本固有亜種であるキツツキの一種で、日本に生息するキツツキの中では最も大型です。雄の頭には赤い模様があり、全身は渋い緑色をしています。木を叩く「ドラミング」の音が特徴的で、森の中に響き渡ることで知られています。" },
+            { name: "アオサギ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%A2%E3%82%AA%E3%82%B5%E3%82%AE.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%A2%E3%82%AA%E3%82%B5%E3%82%AE.png", color: "青灰色", length: "93 cm", habitat: "水辺", season: "留鳥", category: "留鳥", description: "国内最大のサギで、水田や河川、湖沼など全国の水辺で見られます。じっと動かずに獲物を待ち、魚やカエル、ザリガニなどを瞬時に捕食する姿は、まるで釣り人のようです。飛び立つ際には大きな翼を広げ、ゆっくりと羽ばたきます。" },
+            { name: "アオバズク", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%A2%E3%82%AA%E3%83%90%E3%82%BA%E3%82%AF%20(1).mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%A2%E3%82%AA%E3%83%90%E3%82%BA%E3%82%AF.png", color: "褐色", length: "29 cm", habitat: "林", season: "夏鳥", category: "夏鳥", description: "夏になると日本に飛来するフクロウの仲間です。夜行性で、夜になると「ホッホー」と聞こえる特徴的な声で鳴きます。木の上にじっとしていることが多く、鋭い目で獲物を探しています。" },
+            { name: "アカゲラ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%A2%E3%82%AB%E3%82%B2%E3%83%A9.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%A2%E3%82%AB%E3%82%B2%E3%83%A9.png", color: "黒と白と赤", length: "24 cm", habitat: "森林", season: "留鳥", category: "留鳥", description: "白と黒のまだら模様に、頭部の赤い羽がアクセントになっているキツツキです。特に雄の頭には鮮やかな赤色があり、木を叩いて虫を探したり、木の実を食べたりします。木を叩く音は「ドラミング」と呼ばれ、森の中で響く力強い音が特徴です。" },
+            { name: "アカハラ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%A2%E3%82%AB%E3%83%8F%E3%83%A9.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%A2%E3%82%AB%E3%83%8F%E3%83%A9.png", color: "赤褐色", length: "23 cm", habitat: "林、藪", season: "留鳥・冬鳥", category: "留鳥", description: "ツグミの仲間で、腹部が美しい赤褐色をしていることからこの名がつきました。春になると日本に渡ってきて、林や藪の地面でミミズなどの餌を探している姿がよく見られます。美しい声でさえずり、繁殖期にはそのさえずりが森に響き渡ります。" },
+            { name: "イカル", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%A4%E3%82%AB%E3%83%AB%20(1).mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%A4%E3%82%AB%E3%83%AB.png", color: "黄色と灰色", length: "23 cm", habitat: "林", season: "留鳥", category: "留鳥", description: "太い黄色い嘴と頭部の模様が特徴的な鳥です。固い木の実を嘴で割って食べることができます。「キィーコキー」と聞こえる、金属的な鳴き声で知られています。" },
+            { name: "ウグイス", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%A6%E3%82%B0%E3%82%A4%E3%82%B9.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%A6%E3%82%B0%E3%82%A4%E3%82%B9%E3%80%80.png", color: "緑褐色", length: "15 cm", habitat: "林、藪", season: "夏鳥", category: "夏鳥", description: "「ホーホケキョ」という美しい鳴き声で春の訪れを告げる鳥として有名です。しかし、姿は地味な緑褐色で、藪の中に隠れていることが多く、なかなか見つけることはできません。そのさえずりは美しく、日本三鳴鳥の一つに数えられています。" },
+            { name: "ウソ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%A6%E3%82%BD.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%A6%E3%82%BD.png", color: "赤色", length: "16 cm", habitat: "森林、平地", season: "冬鳥", category: "冬鳥", description: "冬に日本に飛来する渡り鳥で、丸い体と太く短い嘴が特徴です。雄の頬から喉にかけては鮮やかな赤色で、それがとても愛らしいです。冬の寒い時期に山や公園で木の芽などをついばんでいる姿をよく見かけます。" },
+            { name: "エナガ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%A8%E3%83%8A%E3%82%AC.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%A8%E3%83%8A%E3%82%AC.png", color: "白と黒", length: "14 cm", habitat: "林", season: "留鳥", category: "留鳥", description: "全長に占める尾羽の割合が非常に長いことから「柄長（エナガ）」と名付けられました。白い頭に黒いアイマスクのような模様があり、丸い体が可愛らしい鳥です。カラ類と混群で行動することが多く、木から木へと飛び回る姿はとても賑やかです。" },
+            { name: "オオタカ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%AA%E3%82%AA%E3%82%BF%E3%82%AB.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%AA%E3%82%AA%E3%82%BF%E3%82%AB.png", color: "灰色と白", length: "50 cm", habitat: "森林", season: "留鳥", category: "留鳥", description: "森林に生息する大型の猛禽類で、鋭い爪と視力で獲物を捕らえるハンターです。かつては絶滅の危機に瀕していましたが、保護活動により個体数が増加し、再び日本の空を舞う姿が見られるようになりました。力強い飛翔姿はとても迫力があります。" },
+            { name: "オオバン", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%AA%E3%82%AA%E3%83%90%E3%83%B3.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%AA%E3%82%AA%E3%83%90%E3%83%B3.png", color: "黒", length: "39 cm", habitat: "水辺", season: "留鳥", category: "留鳥", description: "カモに似ていますが、足に水かきのような弁を持つクイナの仲間です。全身が黒く、額から嘴にかけての白い部分が特徴です。水面を歩きながら餌を探す姿はユニークで、水草などをよく食べます。" },
+            { name: "オオヨシキリ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%AA%E3%82%AA%E3%83%A8%E3%82%B7%E3%82%AD%E3%83%AA.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%AA%E3%82%AA%E3%83%A8%E3%82%B7%E3%82%AD%E3%83%AA.png", color: "褐色", length: "18 cm", habitat: "ヨシ原", season: "夏鳥", category: "夏鳥", description: "初夏に日本に飛来する夏鳥で、河川敷のヨシ原に生息しています。その鳴き声は非常に特徴的で、「ギョギョシ、ギョギョシ」とけたたましく鳴き続けることで知られています。一度聞くと忘れられない声です。" },
+            { name: "オオルリ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%AA%E3%82%AA%E3%83%AB%E3%83%AA.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%AA%E3%82%AA%E3%83%AB%E3%83%AA.png", color: "青色", length: "16 cm", habitat: "林", season: "夏鳥", category: "夏鳥", description: "「日本三鳴鳥」の一つに数えられる、美しい青い体色が特徴的な鳥です。雄の体色は鮮やかな瑠璃色をしており、特に繁殖期には美しいさえずりで森に響き渡ります。渓流沿いの林を好み、昆虫などを捕食します。" },
+            { name: "オシドリ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%AA%E3%82%B7%E3%83%89%E3%83%AA.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%AA%E3%82%B7%E3%83%89%E3%83%AA.png", color: "多彩（雄）", length: "45 cm", habitat: "池、沼", season: "留鳥", category: "留鳥", description: "雄の羽色が非常に美しく、特に繁殖期にはカラフルな色彩を見せます。雌は地味な褐色ですが、その夫婦仲の良さから「おしどり夫婦」の語源にもなりました。冬になると、山間の湖や沼で群れをなしている姿が見られます。" },
+            { name: "カケス", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%AB%E3%82%B1%E3%82%B9.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%AB%E3%82%B1%E3%82%B9.png", color: "赤褐色", length: "34 cm", habitat: "林", season: "留鳥", category: "留鳥", description: "カラスの仲間ですが、美しい赤褐色と青い羽が特徴です。他の鳥の鳴き声を真似るのが得意で、「ジェー、ジェー」という濁った声や、他の鳥のさえずりを巧みに使い分けます。どんぐりを地面に隠す習性があり、森の再生に貢献しているとも言われています。" },
+            { name: "カッコウ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%AB%E3%83%83%E3%82%B3%E3%82%A6.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%AB%E3%83%83%E3%82%B3%E3%82%A6.png", color: "灰色", length: "35 cm", habitat: "林、草原", season: "夏鳥", category: "夏鳥", description: "夏になると日本に渡ってきて、「カッコウ、カッコウ」という特徴的な声で鳴くことで知られています。他の鳥の巣に卵を産み、その巣の親鳥に子育てをさせる「托卵（たくらん）」という習性を持っています。" },
+            { name: "カルガモ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%AB%E3%83%AB%E3%82%AC%E3%83%A2.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%AB%E3%83%AB%E3%82%AC%E3%83%A2.png", color: "褐色", length: "61 cm", habitat: "池、沼", season: "留鳥", category: "留鳥", description: "全国の池や沼、河川で一年中見られる、最も身近なカモの一種です。雄と雌が同じような色合いで、雌が子ガモを連れて歩く姿は、春の風物詩として知られています。" },
+            { name: "カワガラス", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%AB%E3%83%AF%E3%82%AC%E3%83%A9%E3%82%B9%20(1).mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%AB%E3%83%AF%E3%82%AC%E3%83%A9%E3%82%B9.png", color: "黒", length: "22 cm", habitat: "渓流", season: "留鳥", category: "留鳥", description: "水の流れの速い渓流に生息する、真っ黒な鳥です。水中に潜って水生昆虫や魚を探すことができます。水中を歩く姿は非常にユニークで、日本の清流のシンボルとも言えます。" },
+            { name: "カワセミ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%AB%E3%83%AF%E3%82%BB%E3%83%9F.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%AB%E3%83%AF%E3%82%BB%E3%83%9F.png", color: "青と橙", length: "17 cm", habitat: "水辺", season: "留鳥", category: "留鳥", description: "「空飛ぶ宝石」と呼ばれるほど美しい鳥です。鮮やかな青い背中とオレンジ色の腹部が特徴で、水面近くを低く飛び、魚を見つけると瞬時にダイビングして捕獲します。清らかな水辺の環境指標鳥としても知られています。" },
+            { name: "カワラヒワ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%AB%E3%83%AF%E3%83%A9%E3%83%92%E3%83%AF.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%AB%E3%83%AF%E3%83%A9%E3%83%92%E3%83%AF.png", color: "黄緑色", length: "14 cm", habitat: "開けた場所", season: "留鳥", category: "留鳥", description: "黄色い羽が特徴的なアトリの仲間です。群れで行動することが多く、田畑や開けた場所で草の種子などを餌とします。集団でいることが多いため、群れで餌をついばむ姿をよく見かけます。" },
+            { name: "キジ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%AD%E3%82%B8.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%AD%E3%82%B8.png", color: "多彩", length: "81 cm", habitat: "草地、農耕地", season: "留鳥", category: "留鳥", description: "日本の国鳥で、雄は緑や紫など玉虫色に輝く美しい羽を持ち、長い尾羽が特徴です。警戒心が強く、地面を走って移動することがほとんどですが、驚くと突然飛び立ちます。繁殖期には「ケーンケーン」という大きな声で鳴きます。" },
+            { name: "キジバト", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%AD%E3%82%B8%E3%83%90%E3%83%88.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%AD%E3%82%B8%E3%83%90%E3%83%88.png", color: "灰色と褐色", length: "33 cm", habitat: "市街地、農耕地", season: "留鳥", category: "留鳥", description: "公園や住宅地など、人間の生活圏で最もよく見かける鳩です。「デーデーポッポー」と聞こえる鳴き声が特徴的で、首の鱗のような模様が名前の由来になっています。" },
+            { name: "キセキレイ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%AD%E3%82%BB%E3%82%AD%E3%83%AC%E3%82%A4.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%AD%E3%82%BB%E3%82%AD%E3%83%AC%E3%82%A4.png", color: "黄色と灰色", length: "20 cm", habitat: "水辺", season: "留鳥", category: "留鳥", description: "お腹の鮮やかな黄色と長い尾が特徴的なセキレイの仲間です。常に尾を上下に振りながら、河川や渓流の縁を歩き、昆虫などを探しています。その動きは見ていて飽きません。" },
+            { name: "キビタキ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%AD%E3%83%93%E3%82%BF%E3%82%AD.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%AD%E3%83%93%E3%82%BF%E3%82%AD.png", color: "黄色と黒", length: "14 cm", habitat: "林", season: "夏鳥", category: "夏鳥", description: "雄の鮮やかな黄色と黒のコントラストが美しいヒタキの仲間です。夏の森で美しいさえずりを聞かせてくれます。昆虫を捕食するために、木々の間を素早く飛び回る姿が見られます。" },
+            { name: "コゲラ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%B3%E3%82%B2%E3%83%A9.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%B3%E3%82%B2%E3%83%A9.png", color: "黒と白", length: "15 cm", habitat: "林、市街地", season: "留鳥", category: "留鳥", description: "日本で最も小さいキツツキです。市街地の公園や庭木など身近な場所でも見られ、木をコツコツと叩いて餌を探します。小さな体で木を叩く姿はとても可愛らしいです。" },
+            { name: "コジュケイ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%B3%E3%82%B8%E3%83%A5%E3%82%B1%E3%82%A4.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%B3%E3%82%B8%E3%83%A5%E3%82%B1%E3%82%A4.png", color: "褐色", length: "27 cm", habitat: "林、竹林", season: "留鳥", category: "留鳥", description: "「チョットコイ、チョットコイ」と聞こえる、特徴的な大きな声で鳴く鳥です。警戒心が強く、姿を見ることは少ないですが、鳴き声は山林や竹林からよく聞こえてきます。地面を歩いて餌を探します。" },
+            { name: "コサギ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%B3%E3%82%B5%E3%82%AE.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%B3%E3%82%B5%E3%82%AE.png", color: "白", length: "61 cm", habitat: "水辺", season: "留鳥", category: "留鳥", description: "全身が真っ白なサギで、足先が黄色いのが特徴です。水田や河川などで見られ、魚やカエルなどを捕食します。繁殖期には頭部に美しい飾り羽が生えます。" },
+            { name: "コサメビタキ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%B3%E3%82%B5%E3%83%A1%E3%83%93%E3%82%BF%E3%82%AD.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%B3%E3%82%B5%E3%83%A1%E3%83%93%E3%82%BF%E3%82%AD.png", color: "灰色と褐色", length: "13.5 cm", habitat: "林", season: "夏鳥", category: "夏鳥", description: "夏の日本に飛来する、ヒタキの仲間です。体は小さく地味な灰色ですが、大きな黒い目と、昆虫を捕獲するために素早く飛び出す姿が特徴的です。「チッ、チッ」という短い鳴き声でコミュニケーションをとります。" },
+            { name: "コマドリ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%B3%E3%83%9E%E3%83%89%E3%83%AA.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%B3%E3%83%9E%E3%83%89%E3%83%AA.png", color: "橙色と黒", length: "14 cm", habitat: "林", season: "夏鳥", category: "夏鳥", description: "ウグイス、オオルリと並ぶ日本三鳴鳥の一つです。美しいさえずりが有名で、繁殖期には山間部の林などでその美しい声を聞くことができます。雄は腹部が鮮やかな橙色をしています。" },
+            { name: "シジュウカラ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%B7%E3%82%B8%E3%83%A5%E3%82%A6%E3%82%AB%E3%83%A9.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%B7%E3%82%B8%E3%83%A5%E3%82%A6%E3%82%AB%E3%83%A9.png", color: "白と黒", length: "14.5 cm", habitat: "林、市街地", season: "留鳥", category: "留鳥", description: "胸元の黒いネクタイのような模様が特徴的な鳥です。公園や庭木など身近な場所でもよく見られます。「ツピツピツピ」という鳴き声でコミュニケーションをとったり、様々な鳴き声を学習して使い分ける賢い鳥です。" },
+            { name: "ジョウビタキ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%B8%E3%83%A7%E3%82%A6%E3%83%93%E3%82%BF%E3%82%AD.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%B8%E3%82%A7%E3%83%93%E3%82%BF%E3%82%AD.png", color: "橙色と灰色", length: "15 cm", habitat: "開けた場所", season: "冬鳥", category: "冬鳥", description: "冬になると日本に飛来する渡り鳥で、愛らしい姿をしています。雄は頭部が灰色で、お腹が鮮やかな橙色です。尾を小刻みに震わせる習性があり、地面で餌を探している姿をよく見かけます。" },
+            { name: "スズメ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%82%B9%E3%82%BA%E3%83%A1.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%82%B9%E3%82%BA%E3%83%A1.png", color: "褐色", length: "14.5 cm", habitat: "市街地、農耕地", season: "留鳥", category: "留鳥", description: "私たちにとって最も身近な鳥で、「チュンチュン」という鳴き声で知られています。集団で行動し、農耕地や市街地で種子や昆虫などを食べます。世界的に広く分布しており、人間の生活と密接に関わっています。" },
+            { name: "ツグミ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%84%E3%82%B0%E3%83%9F.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%84%E3%82%B0%E3%83%9F.png", color: "褐色", length: "24 cm", habitat: "開けた場所", season: "冬鳥", category: "冬鳥", description: "冬になると日本に飛来し、公園や畑でよく見かける鳥です。地面の上を飛び跳ねるように移動し、ミミズなどの餌を探します。警戒すると「ギィー」と鳴き、その声は時に物悲しく聞こえます。" },
+            { name: "ツバメ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%84%E3%83%90%E3%83%A1.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%84%E3%83%90%E3%83%A1.png", color: "黒と白", length: "17 cm", habitat: "市街地、農耕地", season: "夏鳥", category: "夏鳥", description: "春の訪れを告げる夏鳥として知られています。長い尾羽が特徴的で、電線に並んで止まったり、民家の軒先で巣作りをする姿がよく見られます。空中で昆虫を捕獲する能力に優れています。" },
+            { name: "トビ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%88%E3%83%93.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%88%E3%83%93.png", color: "茶色", length: "65 cm", habitat: "開けた場所", season: "留鳥", category: "留鳥", description: "「ピーヒョロヒョロ」という特徴的な鳴き声で空を旋回する猛禽類です。河川や海岸など、開けた場所でよく見られます。上昇気流に乗って優雅に飛んでいる姿は、とても雄大です。" },
+            { name: "ハクセキレイ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%8F%E3%82%AF%E3%82%BB%E3%82%AD%E3%83%AC%E3%82%A4.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%8F%E3%82%AF%E3%82%BB%E3%82%AD%E3%83%AC%E3%82%A4.png", color: "白と黒", length: "21 cm", habitat: "水辺", season: "留鳥", category: "留鳥", description: "白と黒のモノトーンカラーが特徴的なセキレイの仲間です。尾を上下に振りながら歩く姿が可愛らしく、河原や水田、都市部の公園などでよく見かけます。" },
+            { name: "ハシブトガラス", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%8F%E3%82%B7%E3%83%96%E3%83%88%E3%82%AC%E3%83%A9%E3%82%B9%20(1).mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%8F%E3%82%B7%E3%83%96%E3%83%88%E3%82%AC%E3%83%A9%E3%82%B9.png", color: "黒", length: "56 cm", habitat: "市街地、森林", season: "留鳥", category: "留鳥", description: "太い嘴と、頭部が盛り上がったような形状が特徴的なカラスです。都市部にも生息しており、非常に知能が高いことで知られています。「カーカー」という濁った声で鳴きます。" },
+            { name: "ハシボソガラス", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%8F%E3%82%B7%E3%83%9C%E3%82%BD%E3%82%AC%E3%83%A9%E3%82%B9.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%8F%E3%82%B7%E3%83%9C%E3%82%BD%E3%82%AC%E3%83%A9%E3%82%B9.png", color: "黒", length: "50 cm", habitat: "開けた場所", season: "留鳥", category: "留鳥", description: "ハシブトガラスよりも嘴が細く、額がなだらかな形状をしているカラスです。農耕地や河原など開けた場所を好み、歩きながら餌を探します。知能が高く、人間の行動をよく観察しています。" },
+            { name: "ヒバリ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%92%E3%83%90%E3%83%AA.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%92%E3%83%90%E3%83%AA.png", color: "褐色", length: "17 cm", habitat: "開けた草地", season: "留鳥", category: "留鳥", description: "「ピーチクパーチク」という美しいさえずりで、空高く舞い上がりながら歌うことで知られています。農耕地や河川敷など、開けた草地でよく見かける鳥で、地面に巣を作ります。" },
+            { name: "ヒヨドリ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%92%E3%83%A8%E3%83%89%E3%83%AA.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%92%E3%83%A8%E3%83%89%E3%83%AA.png", color: "灰色", length: "27 cm", habitat: "市街地、森林", season: "留鳥", category: "留鳥", description: "「ヒーヨヒーヨ」という、時に騒がしく聞こえる大きな声で鳴く鳥です。果樹園などにもよく現れ、果実や花の蜜を好みます。都会の公園でもよく見かける身近な鳥です。" },
+            { name: "ヒレンジャク", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%92%E3%83%AC%E3%83%B3%E3%82%B8%E3%83%A3%E3%82%AF.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%92%E3%83%AC%E3%83%B3%E3%82%B8%E3%83%A3%E3%82%AF.png", color: "灰色と褐色", length: "18 cm", habitat: "林", season: "冬鳥", category: "冬鳥", description: "尾羽の先が鮮やかな赤色をしているのが特徴的な、美しい鳥です。冬に群れで飛来し、ヤドリギやナナカマドなどの木の実を食べます。その優雅な姿から、バードウォッチャーに人気があります。" },
+            { name: "ホオジロ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%9B%E3%82%AA%E3%82%B8%E3%83%AD.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%9B%E3%82%AA%E3%82%B8%E3%83%AD.png", color: "褐色と白", length: "17 cm", habitat: "草地", season: "留鳥", category: "留鳥", description: "頬に白い模様があることからこの名がつきました。頭部の冠羽が特徴的です。さえずりが美しいことで知られており、草原や農耕地などでよく見られます。" },
+            { name: "ホトトギス", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%9B%E3%83%88%E3%83%88%E3%82%AE%E3%82%B9.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%9B%E3%83%88%E3%83%88%E3%82%AE%E3%82%B9.png", color: "灰色", length: "27 cm", habitat: "林", season: "夏鳥", category: "夏鳥", description: "「特許許可局」と聞こえる鳴き声で知られる夏鳥です。カッコウと同様に托卵の習性があり、ウグイスなどの巣に卵を産みつけます。古くから歌に詠まれ、日本の文化と深く関わりのある鳥です。" },
+            { name: "マガモ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%9E%E3%82%AC%E3%83%A2.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%9E%E3%82%AC%E3%83%A2.png", color: "緑と灰色", length: "58 cm", habitat: "水辺", season: "冬鳥", category: "冬鳥", description: "冬に日本に飛来する代表的なカモです。雄の頭部は光沢のある美しい緑色をしており、水辺で優雅に泳ぐ姿を見ることができます。雌は全体的に地味な褐色です。" },
+            { name: "ミソサザイ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%9F%E3%82%BD%E3%82%B5%E3%82%B6%E3%82%A4.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%9F%E3%82%BD%E3%82%B5%E3%82%B6%E3%82%A4.png", color: "褐色", length: "10 cm", habitat: "渓流", season: "留鳥", category: "留鳥", description: "日本で最小級の鳥の一つです。小さな体からは想像もつかないほど、力強く美しい声でさえずります。渓流沿いの岩陰や木々の根元に生息しており、姿を見るのは難しいですが、その鳴き声はよく耳にします。" },
+            { name: "メジロ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%A1%E3%82%B8%E3%83%AD.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%A1%E3%82%B8%E3%83%AD.png", color: "緑色", length: "12 cm", habitat: "林", season: "留鳥", category: "留鳥", description: "目の周りの白いアイリングが特徴的な、可愛らしい鳥です。花の蜜や果実を好み、ウメやサクラの花が咲く頃には、その周りを飛び回る姿をよく見かけます。群れで行動することが多く、とても賑やかです。" },
+            { name: "モズ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%A2%E3%82%BA.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%A2%E3%82%BA.png", color: "茶褐色", length: "20 cm", habitat: "開けた場所", season: "留鳥", category: "留鳥", description: "「キチキチ」という鳴き声で知られています。他の鳥や動物の鳴き声を真似ることがあり、「百舌鳥（もず）」の名の由来になっています。秋には、捕獲した獲物を木の枝などに刺しておく「モズのはやにえ」という習性でも知られています。" },
+            { name: "ムクドリ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%A0%E3%82%AF%E3%83%89%E3%83%AA.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%A0%E3%82%AF%E3%83%89%E3%83%AA.png", color: "灰色", length: "24 cm", habitat: "市街地、農耕地", season: "留鳥", category: "留鳥", description: "市街地や農耕地など身近な場所に生息する鳥です。秋から冬にかけては、大きな群れをなして行動することが多く、その大群が空を覆う様子は圧巻です。昆虫や果実などを食べます。" },
+            { name: "ヤマガラ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%A4%E3%83%9E%E3%82%AC%E3%83%A9.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%A4%E3%83%9E%E3%82%AC%E3%83%A9.png", color: "橙色と黒", length: "14 cm", habitat: "林", season: "留鳥", category: "留鳥", description: "明るい橙色の腹部と、頭の黒い模様が特徴的です。木の実や種子を足で押さえて食べるのが得意で、人に懐きやすいことでも知られています。カラ類と混群を組むことが多く、森の中を活発に動き回ります。" },
+            { name: "ヤマドリ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%A4%E3%83%9E%E3%83%89%E3%83%AA.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%A4%E3%83%9E%E3%83%89%E3%83%AA.png", color: "褐色と緑", length: "雄60cm、雌40cm", habitat: "林", season: "留鳥", category: "留鳥", description: "雄の非常に長い尾羽が特徴的なキジの仲間です。警戒心が強く、茂みの中にいることが多いため、姿を見るのは難しいですが、時折、車道などを横切る姿を見かけることがあります。" },
+            { name: "ヨタカ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%A8%E3%82%BF%E3%82%AB.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%A8%E3%82%BF%E3%82%AB.png", color: "褐色", length: "29 cm", habitat: "森林", season: "夏鳥", category: "夏鳥", description: "「夜鷹」の名前の通り、夜行性の鳥です。大きな口を開けて空中で昆虫を捕食します。昼間は木の枝などにじっと止まっており、保護色のため見つけにくいです。「キョッキョキョ」と聞こえる特徴的な鳴き声で知られています。" },
+            { name: "ルリビタキ", audioUrl: "https://storage.googleapis.com/yatyou-no-baket/audio/%E3%83%AB%E3%83%AA%E3%83%93%E3%82%BF%E3%82%AD.mp3", imageUrl: "https://storage.googleapis.com/yatyou-no-baket/images/%E3%83%AB%E3%83%AA%E3%83%93%E3%82%BF%E3%82%AD.png", color: "青色（雄）", length: "14 cm", habitat: "林", season: "冬鳥", category: "冬鳥", description: "雄の背中の美しい瑠璃色（るりいろ）が特徴的な冬鳥です。地面近くで餌を探すことが多く、愛らしい姿をしています。メスは地味な色をしていますが、どちらも目の周りが白く、愛らしい表情をしています。" }
+        ];
+
+        // ページロード時の処理
+        document.addEventListener('DOMContentLoaded', () => {
+            const birdGrid = document.querySelector('.bird-grid');
+            birds.sort((a, b) => a.name.localeCompare(b.name, 'ja'));
+            birds.forEach(bird => {
+                const card = document.createElement('div');
+                card.className = 'bird-card';
+                card.textContent = bird.name;
+                card.addEventListener('click', () => {
+                    localStorage.setItem('selectedBirdName', bird.name);
+                    localStorage.setItem('scrollPosition', window.scrollY);
+                    showBirdDetail(bird);
+                });
+                birdGrid.appendChild(card);
+            });
+            updateSelectedCard();
+            restoreScrollPosition();
+        });
+
+        // 選択されたカードの背景色を更新
+        function updateSelectedCard() {
+            const selectedBirdName = localStorage.getItem('selectedBirdName');
+            if (selectedBirdName) {
+                const cards = document.querySelectorAll('.bird-card');
+                cards.forEach(card => {
+                    if (card.textContent === selectedBirdName) {
+                        card.classList.add('selected-card');
+                    } else {
+                        card.classList.remove('selected-card');
+                    }
+                });
+            }
+        }
+
+        // スクロール位置を復元
+        function restoreScrollPosition() {
+            const scrollPosition = localStorage.getItem('scrollPosition');
+            if (scrollPosition) {
+                window.scrollTo(0, parseInt(scrollPosition));
+            }
+        }
+
+        function showBirdDetail(bird) {
+            const homeScreen = document.getElementById('home-screen');
+            const detailScreen = document.getElementById('detail-screen');
+            const birdDetail = document.getElementById('bird-detail');
+
+            homeScreen.classList.add('hidden');
+            detailScreen.classList.remove('hidden');
+
+            birdDetail.innerHTML = `
+                <h2 class="text-3xl font-bold mb-4">${bird.name}</h2>
+                <div class="flex flex-col md:flex-row items-center md:items-start space-y-4 md:space-y-0 md:space-x-8">
+                    <div class="w-full md:w-1/2">
+                        <img src="${bird.imageUrl}" alt="${bird.name}" class="rounded-lg shadow-lg w-full">
+                        <div class="mt-4 flex items-center justify-center">
+                            <audio controls class="w-full">
+                                <source src="${bird.audioUrl}" type="audio/mpeg">
+                                お使いのブラウザは音声要素をサポートしていません。
+                            </audio>
+                        </div>
+                    </div>
+                    <div class="w-full md:w-1/2">
+                        <div class="bg-yellow-50 p-4 rounded-lg">
+                            <h3 class="text-xl font-semibold text-gray-700 mb-2">基本情報</h3>
+                            <ul class="text-gray-600 space-y-2">
+                                <li><strong>色:</strong> ${bird.color}</li>
+                                <li><strong>全長:</strong> ${bird.length}</li>
+                                <li><strong>生息環境:</strong> ${bird.habitat}</li>
+                                <li><strong>季節:</strong> ${bird.season}</li>
+                                <li><strong>渡り鳥区分:</strong> ${bird.category}</li>
+                            </ul>
+                        </div>
+                        <div class="bg-yellow-50 p-4 rounded-lg mt-4">
+                            <h3 class="text-xl font-semibold text-gray-700 mb-2">この野鳥について</h3>
+                            <p class="text-gray-600">${bird.description}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        document.getElementById('back-button').addEventListener('click', () => {
+            const homeScreen = document.getElementById('home-screen');
+            const detailScreen = document.getElementById('detail-screen');
+            homeScreen.classList.remove('hidden');
+            detailScreen.classList.add('hidden');
+            updateSelectedCard();
+            restoreScrollPosition();
+        });
+    </script>
+</body>
+</html>
